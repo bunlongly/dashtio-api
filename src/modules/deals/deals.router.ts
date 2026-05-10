@@ -11,11 +11,11 @@ const router = Router({ mergeParams: true });
 // Public – GET /shops/:shopId/deals
 router.get   ("/",           dealsController.getByShop);
 
-// Owner
-router.get   ("/my",         authenticate, authorize("owner"), dealsController.getMyDeals);
-router.post  ("/",           authenticate, authorize("owner"), validate(createDealSchema), dealsController.create);
-router.patch ("/:id",        authenticate, authorize("owner"), validate(updateDealSchema), dealsController.update);
-router.delete("/:id",        authenticate, authorize("owner"), dealsController.delete);
-router.post  ("/:id/image",  authenticate, authorize("owner"), upload.single("image"), dealsController.uploadImage);
+// Owner / Dealer
+router.get   ("/my",         authenticate, authorize("owner", "dealer"), dealsController.getMyDeals);
+router.post  ("/",           authenticate, authorize("owner", "dealer"), validate(createDealSchema), dealsController.create);
+router.patch ("/:id",        authenticate, authorize("owner", "dealer"), validate(updateDealSchema), dealsController.update);
+router.delete("/:id",        authenticate, authorize("owner", "dealer"), dealsController.delete);
+router.post  ("/:id/image",  authenticate, authorize("owner", "dealer"), upload.single("image"), dealsController.uploadImage);
 
 export default router;

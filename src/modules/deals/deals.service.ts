@@ -1,6 +1,6 @@
 import { prisma }   from "@/lib/prisma";
 import { AppError } from "@/lib/app-error";
-import { uploadToS3, deleteFromS3, keyFromUrl } from "@/lib/s3-upload";
+import { uploadFile, deleteFile } from "@/lib/upload";
 import type { CreateDealInput, UpdateDealInput } from "./deals.schema";
 
 export const dealsService = {
@@ -51,8 +51,8 @@ export const dealsService = {
     if (deal.shop.ownerId !== ownerId) throw new AppError("Forbidden", 403);
 
     if (deal.imageUrl) {
-      await deleteFromS3(keyFromUrl(deal.imageUrl)).catch((err) => {
-        console.warn("[S3] Failed to delete deal image:", err?.message);
+      await deleteFile(deal.imageUrl).catch((err) => {
+        console.warn("[upload] Failed to delete deal image:", err?.message);
       });
     }
     await prisma.deal.delete({ where: { id } });
@@ -64,14 +64,14 @@ export const dealsService = {
     if (deal.shop.ownerId !== ownerId) throw new AppError("Forbidden", 403);
 
     if (deal.imageUrl) {
-      await deleteFromS3(keyFromUrl(deal.imageUrl)).catch((err) => {
-        console.warn("[S3] Failed to delete old deal image:", err?.message);
+      await deleteFile(deal.imageUrl).catch((err) => {
+        console.warn("[upload] Failed to delete old deal image:", err?.message);
       });
     }
 
     const ext = file.originalname.split(".").pop() ?? "jpg";
     const key = `deals/${id}/${Date.now()}.${ext}`;
-    const url = await uploadToS3(file.buffer, key, file.mimetype);
+    const url = await uploadFile(file.buffer, key, file.mimetype);
 
     await prisma.deal.update({ where: { id }, data: { imageUrl: url } });
     return { imageUrl: url };

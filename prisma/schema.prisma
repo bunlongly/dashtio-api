@@ -10,6 +10,7 @@ datasource db {
 
 enum UserRole {
   super_admin
+  dealer
   owner
   staff
 }
@@ -34,6 +35,11 @@ enum ShopCategory {
   other
 }
 
+enum DealScope {
+  all
+  specific_users
+}
+
 model User {
   id          String   @id @default(cuid())
   name        String
@@ -46,8 +52,10 @@ model User {
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
 
-  shops   Shop[]
-  staffOf ShopStaff[]
+  shops             Shop[]
+  staffOf           ShopStaff[]
+  adminCreatedDeals Deal[]     @relation("AdminCreatedDeals")
+  dealAssignments   DealUser[]
 
   @@index([email])
   @@index([phoneNumber])
@@ -55,24 +63,36 @@ model User {
 }
 
 model Shop {
-  id          String       @id @default(cuid())
-  name        String
-  description String
-  category    ShopCategory
-  imageUrl    String?
-  phone       String?
-  telegram    String?
-  address     String
-  latitude    Float?
-  longitude   Float?
-  status      ShopStatus   @default(pending)
-  createdAt   DateTime     @default(now())
-  updatedAt   DateTime     @updatedAt
+  id            String       @id @default(cuid())
+  name          String
+  description   String
+  category      ShopCategory
+  imageUrl      String?      // logo
+  coverImageUrl String?      // banner / hero
+  phone         String?
+  telegram      String?
+  website       String?
+  facebook      String?
+  instagram     String?
+  tiktok        String?
+  address       String
+  latitude      Float?
+  longitude     Float?
+  openingHours  Json?        // { monday: { isOpen, openTime, closeTime }, ... }
+  tags          String[]
+  isVerified    Boolean      @default(false)
+  status        ShopStatus   @default(pending)
+  createdAt     DateTime     @default(now())
+  updatedAt     DateTime     @updatedAt
 
   ownerId String
   owner   User        @relation(fields: [ownerId], references: [id], onDelete: Cascade)
-  deals   Deal[]
-  staff   ShopStaff[]
+
+  deals          Deal[]
+  staff          ShopStaff[]
+  gallery        ShopGallery[]
+  menuCategories MenuCategory[]
+  menuItems      MenuItem[]
 
   @@index([category])
   @@index([status])
@@ -94,6 +114,57 @@ model ShopStaff {
   @@index([userId])
 }
 
+model ShopGallery {
+  id        String   @id @default(cuid())
+  imageUrl  String
+  caption   String?
+  sortOrder Int      @default(0)
+  createdAt DateTime @default(now())
+
+  shopId String
+  shop   Shop   @relation(fields: [shopId], references: [id], onDelete: Cascade)
+
+  @@index([shopId])
+}
+
+model MenuCategory {
+  id          String   @id @default(cuid())
+  name        String
+  description String?
+  imageUrl    String?
+  sortOrder   Int      @default(0)
+  isActive    Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  shopId String
+  shop   Shop       @relation(fields: [shopId], references: [id], onDelete: Cascade)
+  items  MenuItem[]
+
+  @@index([shopId])
+}
+
+model MenuItem {
+  id            String   @id @default(cuid())
+  name          String
+  description   String?
+  price         Float
+  discountPrice Float?
+  imageUrl      String?
+  isAvailable   Boolean  @default(true)
+  sortOrder     Int      @default(0)
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  shopId     String
+  categoryId String?
+  shop       Shop          @relation(fields: [shopId], references: [id], onDelete: Cascade)
+  category   MenuCategory? @relation(fields: [categoryId], references: [id], onDelete: SetNull)
+
+  @@index([shopId])
+  @@index([categoryId])
+}
+
 model Deal {
   id            String    @id @default(cuid())
   title         String
@@ -102,13 +173,35 @@ model Deal {
   dealPrice     Float
   imageUrl      String?
   isActive      Boolean   @default(true)
+  scope         DealScope @default(all)
   expiresAt     DateTime?
   createdAt     DateTime  @default(now())
   updatedAt     DateTime  @updatedAt
 
-  shopId String
-  shop   Shop   @relation(fields: [shopId], references: [id], onDelete: Cascade)
+  shopId           String?
+  shop             Shop?   @relation(fields: [shopId], references: [id], onDelete: Cascade)
+  createdByAdminId String?
+  createdByAdmin   User?   @relation("AdminCreatedDeals", fields: [createdByAdminId], references: [id])
+
+  assignments DealUser[]
 
   @@index([shopId])
   @@index([isActive])
+  @@index([scope])
+  @@index([createdByAdminId])
+}
+
+model DealUser {
+  id         String    @id @default(cuid())
+  redeemedAt DateTime?
+  createdAt  DateTime  @default(now())
+
+  dealId String
+  userId String
+  deal   Deal   @relation(fields: [dealId], references: [id], onDelete: Cascade)
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([dealId, userId])
+  @@index([dealId])
+  @@index([userId])
 }

@@ -5,6 +5,15 @@ import { adminService }  from "./admin.service";
 import type { ShopStatus, UserRole } from "@prisma/client";
 
 export const adminController = {
+  // ─── Dealers ────────────────────────────────────────────────────────────
+
+  createDealer: catchAsync(async (req: Request, res: Response) => {
+    const dealer = await adminService.createDealer(req.body);
+    sendSuccess(res, dealer, "Dealer account created", 201);
+  }),
+
+  // ─── Shops ──────────────────────────────────────────────────────────────
+
   getShops: catchAsync(async (req: Request, res: Response) => {
     const status = req.query.status as ShopStatus | undefined;
     const page   = Number(req.query.page)  || 1;
@@ -23,6 +32,8 @@ export const adminController = {
     sendSuccess(res, shop, "Shop rejected");
   }),
 
+  // ─── Users ──────────────────────────────────────────────────────────────
+
   getUsers: catchAsync(async (req: Request, res: Response) => {
     const page   = Number(req.query.page)  || 1;
     const limit  = Number(req.query.limit) || 20;
@@ -40,5 +51,39 @@ export const adminController = {
   deleteUser: catchAsync(async (req: Request, res: Response) => {
     await adminService.deleteUser(req.params.id as string);
     sendSuccess(res, null, "User deleted");
+  }),
+
+  // ─── Admin deals ────────────────────────────────────────────────────────
+
+  getDeals: catchAsync(async (req: Request, res: Response) => {
+    const page  = Number(req.query.page)  || 1;
+    const limit = Number(req.query.limit) || 20;
+    const { deals, meta } = await adminService.getDeals(page, limit);
+    sendPaginated(res, deals, meta);
+  }),
+
+  createDeal: catchAsync(async (req: Request, res: Response) => {
+    const deal = await adminService.createDeal(req.user!.userId, req.body);
+    sendSuccess(res, deal, "Deal created successfully", 201);
+  }),
+
+  updateDeal: catchAsync(async (req: Request, res: Response) => {
+    const deal = await adminService.updateDeal(req.params.id as string, req.body);
+    sendSuccess(res, deal, "Deal updated successfully");
+  }),
+
+  deleteDeal: catchAsync(async (req: Request, res: Response) => {
+    await adminService.deleteDeal(req.params.id as string);
+    sendSuccess(res, null, "Deal deleted successfully");
+  }),
+
+  assignUsers: catchAsync(async (req: Request, res: Response) => {
+    const deal = await adminService.assignUsers(req.params.id as string, req.body);
+    sendSuccess(res, deal, "Users assigned to deal");
+  }),
+
+  removeUser: catchAsync(async (req: Request, res: Response) => {
+    await adminService.removeUser(req.params.id as string, req.params.userId as string);
+    sendSuccess(res, null, "User removed from deal");
   }),
 };

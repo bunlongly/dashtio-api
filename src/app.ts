@@ -11,14 +11,14 @@ import shopsRouter from "@/modules/shops/shops.router";
 import dealsRouter from "@/modules/deals/deals.router";
 import adminRouter from "@/modules/admin/admin.router";
 import compression from "compression";
-import morgan      from "morgan";
+import { requestLogger } from "@/middleware/logger";
 
 const app = express();
 
 // ─── Security ───────────────────────────────────────────────────────────────
 app.use(helmet());
 app.use(compression());
-if (env.NODE_ENV !== "test") app.use(morgan("dev"));
+if (env.NODE_ENV !== "test") app.use(requestLogger);
 app.use(
   cors({
     origin:      env.CORS_ORIGIN,
@@ -45,6 +45,9 @@ const authLimiter = rateLimit({
 app.use("/api", limiter);
 app.use("/api/auth/login",    authLimiter);
 app.use("/api/auth/register", authLimiter);
+
+// ─── Static files (local dev uploads) ────────────────────────────────────────
+app.use("/uploads", express.static("public/uploads"));
 
 // ─── Body parsing ────────────────────────────────────────────────────────────
 app.use(express.json({ limit: "10mb" }));
